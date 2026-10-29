@@ -1,6 +1,7 @@
 from google.genai import types
 from fastapi import FastAPI,File,UploadFile,WebSocket,WebSocketDisconnect
 from conversation.conversation import db
+from server.tools.Twilio_setup import call, send_sms
 from tools.email_reader import get_unread_emails
 from tools.get_session_title import get_session_title
 
@@ -86,6 +87,28 @@ email_summarizer_tool = types.FunctionDeclaration(
             )
         },
         required=["num_of_mails"]
+    )
+)
+send_a_sms_tool = types.FunctionDeclaration(
+    name="send_sms",
+    description="that sent message to other person through a number",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+           "message": types.Schema(
+                type=types.Type.STRING,
+                description="the information or message that needs to be sent"
+            )
+        },
+        required=["message"]
+    )
+)
+make_a_call_tool = types.FunctionDeclaration(
+    name="call",
+    description="that make call to other person through a number",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={},
     )
 )
 set_reminder_tool = types.FunctionDeclaration(
@@ -232,6 +255,55 @@ async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessag
                                 response={
                                     "emails": result or "No unread emails found."
                                 }
+                            )
+                        ]
+                    )
+
+                    print(" Tool response sent successfully")
+
+               elif function_call.name == "send_sms":
+                    message = function_call.args.get("message")
+                
+                    print(" TOOL START")
+                    # print(" Requested mails:", total)
+                
+                    result = send_sms(message)
+                
+                    print(" Twilio send sms Triggered")
+                    print(result)
+                
+                    print(" Sending tool response to Gemini...")
+                
+                    await session.send_tool_response(
+                        function_responses=[
+                            types.FunctionResponse(
+                                name="send_sms",
+                                id=function_call.id,
+                                response=result
+                            )
+                        ]
+                    )
+
+                    print(" Tool response sent successfully")
+               elif function_call.name == "call":
+                    # total = function_call.args.get("num_of_mails")
+                
+                    print(" TOOL START")
+                    # print(" Requested mails:", total)
+                
+                    result = call()
+                
+                    print("Twilio call Triggered")
+                    print(result)
+                
+                    print(" Sending tool response to Gemini...")
+                
+                    await session.send_tool_response(
+                        function_responses=[
+                            types.FunctionResponse(
+                                name="call",
+                                id=function_call.id,
+                                response=result
                             )
                         ]
                     )
@@ -437,7 +509,7 @@ Do not expose implementation details.
           tools=[
             types.Tool(
                 function_declarations=[
-                    switch_session_tool,set_reminder_tool,email_summarizer_tool,get_camera_access_tool,stop_camera_access_tool,get_screen_access_tool,stop_screen_share_tool
+                    switch_session_tool,set_reminder_tool,email_summarizer_tool,get_camera_access_tool,stop_camera_access_tool,get_screen_access_tool,stop_screen_share_tool,make_a_call_tool,send_a_sms_tool
                 ]
             )
         ],
