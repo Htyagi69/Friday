@@ -2,7 +2,7 @@ import asyncio
 import base64
 import json
 
-from fastapi import FastAPI,File,UploadFile,WebSocket
+from fastapi import FastAPI,File,UploadFile,WebSocket, WebSocketDisconnect
 from google.genai import types
 
 __all__=["receive_audio"]
@@ -10,7 +10,13 @@ __all__=["receive_audio"]
 async def receive_audio(session,websocket: WebSocket,manager):
     while True:
         message = await websocket.receive()
-        if message.get("bytes") is not None:
+        if message["type"]=="websocket.disconnect":
+            print(f"Client disconnected with code: {message.get('code')}")
+            raise WebSocketDisconnect(
+                code=message.get("code", 1000)
+            )
+
+        elif message.get("bytes") is not None:
             audio_bytes = message["bytes"]
             if not audio_bytes:
                 continue
@@ -45,3 +51,4 @@ async def receive_audio(session,websocket: WebSocket,manager):
                     "mime_type": "image/jpeg",
                     "data": frame_bytes
                 })
+

@@ -1,6 +1,9 @@
+import asyncio
+
 from google.genai import types
 from fastapi import FastAPI,File,UploadFile,WebSocket,WebSocketDisconnect
 from conversation.conversation import db
+from tools.get_session import get_Sessions
 from tools.Twilio_setup import call, send_sms
 from tools.email_reader import get_unread_emails
 from tools.get_session_title import get_session_title
@@ -25,18 +28,25 @@ nativeSpeakers={
     "Calathea"  :     "Australia (Aussie)Bright, relaxed, and conversational"
 }
 
-switch_session_tool = types.FunctionDeclaration(
-    name="switch_session",
-    description="Switch to a previous conversation by its exact title.",
+new_session_tool = types.FunctionDeclaration(
+    name="new_session",
+    description="create a brand new conversation",
     parameters=types.Schema(
         type=types.Type.OBJECT,
         properties={
             "title": types.Schema(
                 type=types.Type.STRING,
-                description="The exact title of the conversation to continue."
+                description="The new title of the conversation."
             )
         },
-        required=["title"]
+    )
+)
+switch_session_tool = types.FunctionDeclaration(
+    name="switch_session",
+    description="Switch to a previous conversation by its exact title.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={},
     )
 )
 get_camera_access_tool = types.FunctionDeclaration(
@@ -167,7 +177,7 @@ initial_limit=4
 
 __all__=["sendget_gemini_response","create_config"]
 
-async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessages:list):
+async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessages:list,session_history):
     """
     Continuously receive messages from Gemini.
 
@@ -186,18 +196,45 @@ async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessag
     while True:
         try:
             message=await session._receive();
+        except asyncio.CancelledError:
+            raise
+
         except Exception as e:
-            print("session Error",e)
-            break
+              print( f"Gemini receive failed: "f"{type(e).__name__}: {e}")
+              raise
 
         if message is None:
-            print("Gemini returned None")
-            break
+               raise ConnectionError("Gemini returned None; session may have disconnected." )
+        if message.session_resumption_update:
+               update=message.session_resumption_update
+
+               if update.resumable and update.new_handle:
+                   manager.session_handle=update.new_handle
+                   print("Gemini session-resumption handle updated")
 
         if message.tool_call:
            print(" TOOL CALL:", message.tool_call)
            for function_call in message.tool_call.function_calls:
-               if function_call.name == "switch_session":
+               if function_call.name == "new_session":
+                    result = await manager.start_new_conversation()
+                    tempMessages.clear()
+                    session_history=await get_Sessions()
+                    titles = [s["title"] for s in session_history]
+
+                    await websocket.send_json({
+                        "type": "title_list",
+                        "titles": titles
+                    })
+                    await session.send_tool_response(
+                        function_responses=[
+                            types.FunctionResponse(
+                                name="new_session",
+                                id=function_call.id,
+                                response={"session_id": result}
+                            )
+                        ]
+                    )
+               elif function_call.name == "switch_session":
                     title = function_call.args.get("title")
                     # print(" Requested session:", title)
                     result = await manager.switch_session(title)
@@ -418,45 +455,54 @@ async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessag
                 print("Turn Complete")
                 print("User:",user_transcript)
                 print("Jarvis:",jarvis_transcript)
+                print("status:",manager.title_generated)
+
+                if user_transcript.strip():
+                   await manager.save_message("user", user_transcript)
+
+                if jarvis_transcript.strip():
+                   await manager.save_message("jarvis", jarvis_transcript)
+
                 if not manager.title_generated:
                  if user_transcript.strip() or jarvis_transcript.strip(): 
                    tempMessages.append({
                       "user":user_transcript,
                       "jarvis":jarvis_transcript,
                   })
-                     
+            
                 if len(tempMessages)==initial_limit:
-                    sessionId=await get_session_title(manager,tempMessages)
+                    title = await get_session_title(manager, tempMessages)
                     manager.title_generated=True
 
-                    #initial messages
-                    for message in  tempMessages:
-                         await db.messages.create(
-                              data={
-                                     "sessionId":sessionId,
-                                     "role":"user",
-                                     "content":message["user"] 
-                                 }
-                         )
-                         await db.messages.create(
-                              data={
-                                     "sessionId":sessionId,
-                                     "role":"jarvis",
-                                     "content":message["jarvis"] 
-                                 }
-                         )
+                    await websocket.send_json({
+                         "type": "session_title_updated",
+                         "session":{
+                         "id": manager.active_session_id,
+                         "title":title
+                         }})
 
-                if manager.title_generated and user_transcript:
-                     await manager.save_message("user",user_transcript)
-                if manager.title_generated and jarvis_transcript:
-                     await manager.save_message("jarvis",jarvis_transcript)
-                await websocket.send_text(user_transcript)
-                await websocket.send_text(jarvis_transcript)
+                await websocket.send_json({
+                        "type": "transcript",
+                        "speaker": "user",
+                        "text": user_transcript
+                })
+                await websocket.send_json({
+                        "type": "transcript",
+                        "speaker": "jarvis",
+                        "text": jarvis_transcript
+                })
                 user_transcript=""
                 jarvis_transcript=""
-            
-            # if(message.session_resumption_update):
-            #     update=(message.session_resumption_update)
+
+        if message.go_away is not None:
+            print(
+                "⚠️ Gemini GoAway received. "
+                f"Time left: {message.go_away.time_left}"
+            )
+        
+            raise ConnectionError(
+                "Gemini sent GoAway. Reconnecting using the latest session handle."
+            )
 
 
 def create_config(manager,session_history,session_context=""):
@@ -466,6 +512,11 @@ def create_config(manager,session_history,session_context=""):
     )
    config = types.LiveConnectConfig(
            response_modalities=["AUDIO"],
+           context_window_compression=(
+               types.ContextWindowCompressionConfig(
+                   sliding_window=types.SlidingWindow(),
+               )
+           ),
            system_instruction=types.Content(
                parts=[
                    types.Part(
@@ -499,6 +550,9 @@ Do not expose implementation details.
                    )
                ]
            ),
+           session_resumption=types.SessionResumptionConfig(
+               handle=manager.session_handle
+           ),
            speech_config=types.SpeechConfig(
         voice_config=types.VoiceConfig(
             prebuilt_voice_config=types.PrebuiltVoiceConfig(
@@ -509,7 +563,7 @@ Do not expose implementation details.
           tools=[
             types.Tool(
                 function_declarations=[
-                    switch_session_tool,set_reminder_tool,email_summarizer_tool,get_camera_access_tool,stop_camera_access_tool,get_screen_access_tool,stop_screen_share_tool,make_a_call_tool,send_a_sms_tool
+                    new_session_tool,switch_session_tool,set_reminder_tool,email_summarizer_tool,get_camera_access_tool,stop_camera_access_tool,get_screen_access_tool,stop_screen_share_tool,make_a_call_tool,send_a_sms_tool
                 ]
             )
         ],

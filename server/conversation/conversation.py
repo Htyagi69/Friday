@@ -24,14 +24,43 @@ class ConversationManager:
                  self.screen_sender_task=None
                  self.camera_active=False
                  self.screen_active=False
+                 self.session_handle=None
        
-       async def create_session(self,title):
+       async def create_session(self,title="New Conversation"):
            session=await db.session.create(
                data={"title":title}
            )
            self.active_session_id=str(session.id)
            return self.active_session_id
-       
+
+       async def start_new_conversation(self):
+            self.title_generated=False
+            self.pending_context=""
+            self.session_handle=None
+            new_id=await self.create_session()
+            self.switch_event.set()
+            return new_id
+            
+       async def update_session_title(self,title):
+            if not self.active_session_id:
+                 return
+            await db.session.update(
+                 where={"id":self.active_session_id},
+                 data={"title":title}
+            )
+
+       async def resume_latest_session(self):
+            session=await db.session.find_first(
+                 order={"createdAt":"desc"}
+            )
+            if not session:
+                 return await self.create_session()
+            self.active_session_id=str(session.id)
+
+            self.pending_context=await self.load_context(self.active_session_id)
+
+            return self.active_session_id
+
        async def set_reminder(self,title,message,schedule_type,delay_seconds=None,local_datetime=None):
         now = datetime.now(timezone.utc)
         if schedule_type == "relative":

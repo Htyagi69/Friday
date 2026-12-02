@@ -17,6 +17,7 @@ INITIAL_RECONNECT_DELAY = 1
 MAX_RECONNECT_DELAY = 10
 
 
+
 def is_quota_or_auth_error(error: Exception) -> bool:
     """Return True only for errors that may justify rotating API keys."""
     message = str(error).lower()
@@ -52,7 +53,11 @@ async def live_stream(websocket: WebSocket):
 
     manager = ConversationManager()
 
-    session_context = ""
+    await manager.resume_latest_session()
+
+    session_context=manager.pending_context or ""
+
+    # session_context = ""
     temp_messages = []
     reconnect_delay = INITIAL_RECONNECT_DELAY
     browser_disconnected = False
@@ -62,6 +67,13 @@ async def live_stream(websocket: WebSocket):
     try:
         # Load conversation titles once for the initial connection.
         session_history = await get_Sessions()
+        
+        # print(session_history)
+        titles=[s["title"] for s in session_history]
+        await websocket.send_json({
+            "type":"title_list",
+            "titles":titles
+        })
 
         while not browser_disconnected:
             response_task = None
@@ -70,16 +82,10 @@ async def live_stream(websocket: WebSocket):
             should_switch_session = False
 
             try:
-                # Read the module's current client on each connection.
-                # This avoids retaining a stale client if google_client
-                # replaces its module-level client during key rotation.
+                # Read the module's current client on each connection. This avoids retaining a stale client if google_client replaces its module-level client during key rotation.
                 gemini_client = google_client.client
 
-                config = create_config(
-                    manager,
-                    session_history,
-                    session_context,
-                )
+                config = create_config(manager,session_history,session_context)
 
                 print("🔌 Connecting to Gemini Live...")
 
@@ -89,37 +95,18 @@ async def live_stream(websocket: WebSocket):
                 ) as session:
 
                     manager.gemini_session = session
-                    print("✅ Gemini Live connected")
+                    print("Gemini Live connected")
 
                     response_task = asyncio.create_task(
-                        sendget_gemini_response(
-                            manager,
-                            session,
-                            websocket,
-                            temp_messages,
-                        ),
+                        sendget_gemini_response(manager,session,websocket,temp_messages,session_history),
                         name="friday-gemini-response",
                     )
 
-                    audio_task = asyncio.create_task(
-                        receive_audio(
-                            session,
-                            websocket,
-                            manager,
-                        ),
-                        name="friday-browser-input",
-                    )
+                    audio_task = asyncio.create_task( receive_audio( session, websocket, manager), name="friday-browser-input")
 
-                    switch_task = asyncio.create_task(
-                        manager.watch_session_switch(),
-                        name="friday-session-switch",
-                    )
+                    switch_task = asyncio.create_task(manager.watch_session_switch(),name="friday-session-switch")
 
-                    tasks = [
-                        response_task,
-                        audio_task,
-                        switch_task,
-                    ]
+                    tasks = [response_task,audio_task,switch_task ]
 
                     try:
                         done, pending = await asyncio.wait(
@@ -127,8 +114,6 @@ async def live_stream(websocket: WebSocket):
                             return_when=asyncio.FIRST_COMPLETED,
                         )
 
-                        # A conversation switch should replace the Gemini
-                        # session while keeping the browser WebSocket alive.
                         if switch_task in done:
                             exception = (
                                 switch_task.exception()
@@ -144,11 +129,9 @@ async def live_stream(websocket: WebSocket):
                             )
 
                             should_switch_session = True
-                            print("🔄 Switching Friday conversation")
+                            print("Switching Friday conversation")
 
                         else:
-                            # A response or input task ended. Surface errors
-                            # so the outer loop can handle/reconnect.
                             for task in done:
                                 if task.cancelled():
                                     continue
@@ -158,36 +141,28 @@ async def live_stream(websocket: WebSocket):
                                 if exception is not None:
                                     raise exception
 
-                            # Some response loops return normally after a
-                            # Gemini disconnect. Recreate the Live session.
                             print(
                                 "⚠️ A Friday session task ended. "
                                 "Reconnecting to Gemini..."
                             )
 
                     finally:
-                        # Never leave multiple tasks reading from or writing
-                        # to an old session after its context closes.
                         await cancel_tasks(*tasks)
 
                     manager.gemini_session = None
 
-                # Reset backoff after a successful connection or switch.
                 if should_switch_session:
                     reconnect_delay = INITIAL_RECONNECT_DELAY
                     continue
-
-                # A task ended without an exception, so reconnect with a
-                # short delay rather than spinning in a tight loop.
                 reconnect_delay = INITIAL_RECONNECT_DELAY
 
             except WebSocketDisconnect:
-                print("👋 Browser disconnected")
+                print("Browser disconnected")
                 browser_disconnected = True
                 break
 
             except asyncio.CancelledError:
-                print("🛑 Friday WebSocket task cancelled")
+                print(" Friday WebSocket task cancelled")
                 raise
 
             except Exception as error:
@@ -199,11 +174,9 @@ async def live_stream(websocket: WebSocket):
                 )
 
                 if is_quota_or_auth_error(error):
-                    print("🔑 Possible quota/auth error; rotating key")
+                    print(" Possible quota/auth error; rotating key")
 
                     try:
-                        # This function must update google_client.client
-                        # if the key/client is actually changed.
                         google_client.rotate_keys()
                     except Exception as rotation_error:
                         print(
@@ -218,7 +191,7 @@ async def live_stream(websocket: WebSocket):
                     )
 
                 print(
-                    f"⏳ Retrying in {reconnect_delay} second(s)..."
+                    f" Retrying in {reconnect_delay} second(s)..."
                 )
 
                 await asyncio.sleep(reconnect_delay)
@@ -229,7 +202,7 @@ async def live_stream(websocket: WebSocket):
                 )
 
     except WebSocketDisconnect:
-        print("👋 Browser disconnected")
+        print("Browser disconnected")
 
     except asyncio.CancelledError:
         raise
@@ -242,9 +215,6 @@ async def live_stream(websocket: WebSocket):
 
     finally:
         manager.gemini_session = None
-
-        # Clean up any camera/screen tasks managed by your manager,
-        # if those methods exist in your implementation.
         try:
             await cancel_tasks(
                 *[
@@ -252,124 +222,12 @@ async def live_stream(websocket: WebSocket):
                     for task in (
                         getattr(manager, "camera_task", None),
                         getattr(manager, "camera_sender_task", None),
-                        getattr(manager, "screen_task", None),
-                    )
+                        getattr(manager, "screen_task", None))
                     if isinstance(task, asyncio.Task)
                 ]
             )
         except Exception as cleanup_error:
             print("⚠️ Cleanup warning:", cleanup_error)
 
-        print("🔒 Friday WebSocket connection closed")
+        print(" Friday WebSocket connection closed")
 
-
-
-
-
-
-
-
-
-
-
-
-
-# import asyncio
-# from conversation.conversation import ConversationManager
-# from fastapi import FastAPI,File,UploadFile,APIRouter,WebSocket,WebSocketDisconnect
-# from tools.get_session import get_Sessions
-# from tools.google_client import client, rotate_keys
-# from tools.geminiResponse import sendget_gemini_response,create_config
-# from tools.receive_audio import receive_audio
-
-# router=APIRouter()
-
-# @router.websocket("/ws/live")
-# async def live_stream(websocket: WebSocket):
-#     await websocket.accept()
-
-#     manager=ConversationManager()
-#     print("🔥 BROWSER CONNECTED")
-#     try:
-#         session_history=await get_Sessions()
-#         tempMessages=[]
-#         session_context = ""
-#         while True:
-#            config=create_config(manager,session_history,session_context)
-#            try:
-#                async with client.aio.live.connect(
-#                   model="gemini-3.1-flash-live-preview",
-#                   config=config
-#                   ) as session:
-#                     manager.gemini_session=session
-#                     response=asyncio.create_task(
-#                        sendget_gemini_response(manager,session,websocket,tempMessages)
-#                     )
-#                     audio_task = asyncio.create_task(receive_audio(session,websocket,manager))
-#                     switch_task = asyncio.create_task(manager.watch_session_switch())
-#                     done, pending = await asyncio.wait(
-#                         [
-#                             response,
-#                             audio_task,
-#                             switch_task
-#                         ],
-#                         return_when=asyncio.FIRST_COMPLETED
-#                     )
-#                     if switch_task in done:
-#                         print(" Session switch detected")
-#                         session_context = (manager.pending_context)
-#                         # print(" New context:",session_context)
-#                         # Cancel old Gemini tasks
-#                         response.cancel()
-#                         audio_task.cancel()
-    
-#                         await asyncio.gather(
-#                             response,
-#                             audio_task,
-#                             return_exceptions=True
-#                         )
-#                         continue
-    
-#                     for task in pending:
-#                         task.cancel()
-    
-#                     await asyncio.gather(
-#                         *pending,
-#                         return_exceptions=True
-#                     )
-    
-#                     for task in done:
-#                         if task is not switch_task:
-#                             exception = task.exception()
-#                             if exception:
-#                                 raise exception
-#                     break
-#            except Exception as e:
-#                error = str(e)
-           
-#                print(f"❌ Gemini session error: {error}")
-#                if ( "RESOURCE_EXHAUSTED" in error or "429" in error or "quota" in error.lower() or "API key" in error or "authentication" in error.lower() or "permission" in error.lower()):
-#                    rotate_keys()
-#                    print("🔄 Gemini quota/auth error → switching key...")
-#                    continue
-           
-#                # Normal disconnect / internal session failure
-#                print("⚠️ Gemini session disconnected.")
-#                break
-#     except WebSocketDisconnect:
-#          print("Browser disconnected")
-
-#     except Exception as e:
-#          print(f"Audio sending error: {e}")
-
-#     finally:
-#         print('Connection Closed')
-
-
-
-#                 #    except Exception as e:
-#                 # print(f"❌ Gemini session error: {e}")
-#                 # rotate_keys()
-#                 # print(" Retrying Gemini Live with next key...")
-
-#                 # continue

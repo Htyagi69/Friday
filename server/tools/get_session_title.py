@@ -20,9 +20,9 @@ async  def get_session_title(manager:ConversationManager,messages:list):
        """
        
        response = await client.aio.models.generate_content(
-               model="gemini-2.5-flash",
+               model="gemini-3.5-flash-lite",
                contents=prompt
            )
        title= response.text.strip()
-       sessionId=await manager.create_session(title)
-       return sessionId
+       await manager.update_session_title(title)
+       return title

@@ -4,15 +4,19 @@ __all__=["get_sessions"]
 
 async def get_Sessions():
    try:
-      sessions=await db.session.find_many()
+      sessions=await db.session.find_many(
+         order={
+            "createdAt":"desc"
+         }
+      )
+    #   print(sessions)
       return [
           {
               "title":session.title,
               "id":str(session.id),
-              "createdAt":{session.createdAt},
+              "createdAt":{session.createdAt.isoformat() if session.createdAt else None},
           } for session in sessions
       ]
-    #   print(sessionHistory)
 
    except Exception as e:
        print("error",e)
