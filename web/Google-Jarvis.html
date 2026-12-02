@@ -11,7 +11,6 @@
 <meta name="mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-title" content="Friday">
 <title>FRIDAY</title>
-
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 
@@ -41,7 +40,6 @@ body{
   font-family:"Segoe UI",Roboto,Arial,sans-serif;
 }
 
-/* ---------- BACKGROUND ---------- */
 .hud{
   position:relative;
   width:100vw;
@@ -334,310 +332,356 @@ body{
   box-shadow:0 0 10px #ff66cf;
 }
 
-.transcript{
-  height:129px;
-}
-
-.transcript-box{
-  margin-top:18px;
-  height:110px;
-  border:1px solid rgba(0,143,224,.25);
-  border-radius:12px;
-  padding:20px 14px;
-  background:rgba(0,8,18,.22);
-}
-
-.transcript-box .line {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-
-  font-size: 14px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-/* Speaker label */
-.transcript-box .speaker {
-  flex-shrink: 0;
-  font-weight: 600;
-  color: #58ddf9;
-}
-
-/* Jarvis response */
-.line.jarvis {
-  color: #d6e8f5;
-}
-
-.panel.transcript {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-
 /* =========================================
    FRIDAY — RESPONSIVE LIVE TRANSCRIPT
    ========================================= */
 
-.panel.transcript {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
+.panel.transcript{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
 }
 
-.live-transcript-panel {
-    width: 100%;
-    height: 180px !important;
-    min-width: 0;
-    min-height: 0;
+.live-transcript-panel{
+  width:100%;
+  height:180px !important;
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  box-sizing:border-box;
+}
+
+.live-transcript-panel .panel-title{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-shrink:0;
+  font-size:15px;
+  color:#edf5fa;
+  font-weight:500;
+}
+
+.live-transcript-panel .transcript-box{
+  flex:1;
+  width:100%;
+  height:auto;
+  min-width:0;
+  min-height:0;
+  box-sizing:border-box;
+
+  margin-top:12px;
+  padding:12px;
+
+  border:1px solid rgba(0,143,224,.25);
+  border-radius:12px;
+  background:rgba(0,8,18,.22);
+
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+
+  overflow-y:auto;
+  overflow-x:hidden;
+  overflow-wrap:anywhere;
+
+  scrollbar-width:thin;
+  scrollbar-color:rgba(88,221,249,.4) transparent;
+}
+
+.live-transcript-panel .transcript-box::-webkit-scrollbar{
+  width:5px;
+}
+
+.live-transcript-panel .transcript-box::-webkit-scrollbar-thumb{
+  background:rgba(88,221,249,.4);
+  border-radius:10px;
+}
+
+/* Individual conversation message */
+.live-transcript-panel .line{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+
+  width:100%;
+  min-width:0;
+  flex-shrink:0;
+
+  font-size:14px;
+  line-height:1.5;
+  color:#00cfff;
+
+  overflow-wrap:anywhere;
+}
+
+/* Speaker label */
+.live-transcript-panel .speaker{
+  flex-shrink:0;
+  font-weight:600;
+  color:#58ddf9;
+  white-space:nowrap;
+}
+
+/* Dynamic message text */
+.live-transcript-panel .message{
+  flex:1;
+  min-width:0;
+  color:#e8f5ff;
+
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+
+/* Jarvis response */
+.live-transcript-panel .line.jarvis{
+  color:#d6e8f5;
+}
+
+.live-transcript-panel .line.jarvis .speaker{
+  color:#00a9ff;
+}
+
+.live-transcript-panel .line.jarvis .message{
+  color:#d6e8f5;
+}
+
+
+/* ---------- TRANSCRIPT EMPTY STATE ---------- */
+
+.transcript-status {
+    margin-left: auto;
+    font-size: 9px;
+    letter-spacing: 1.2px;
+    color: #00cfff;
+    opacity: 0.8;
+    font-weight: 600;
+}
+
+.transcript-empty {
+    flex: 1;
+    min-height: 100%;
     display: flex;
     flex-direction: column;
-    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    opacity: 0.85;
 }
 
-.live-transcript-panel .panel-title {
+.empty-wave {
+    height: 25px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-    font-size: 15px;
-    color: #edf5fa;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 5px;
+}
+
+.empty-wave i {
+    width: 3px;
+    height: 6px;
+    border-radius: 5px;
+    background: #00cfff;
+    box-shadow: 0 0 8px rgba(0,207,255,0.6);
+    animation: emptyPulse 1.2s ease-in-out infinite;
+}
+
+.empty-wave i:nth-child(3n) {
+    animation-delay: -0.3s;
+}
+
+.empty-wave i:nth-child(4n) {
+    animation-delay: -0.6s;
+}
+
+.empty-wave i:nth-child(5n) {
+    animation-delay: -0.9s;
+}
+
+@keyframes emptyPulse {
+    0%, 100% {
+        height: 5px;
+        opacity: 0.4;
+    }
+    50% {
+        height: 22px;
+        opacity: 1;
+    }
+}
+
+.empty-heading {
+    font-size: 13px;
+    color: #bdefff;
     font-weight: 500;
+    letter-spacing: 0.5px;
 }
 
-.live-transcript-panel .transcript-box {
-    flex: 1;
-    width: 100%;
-    height: auto;
-    min-width: 0;
-    min-height: 0;
-    box-sizing: border-box;
+.empty-subtitle {
+    font-size: 11px;
+    color: #63839d;
+}
 
-    margin-top: 12px;
-    padding: 12px;
-
-    border: 1px solid rgba(0, 143, 224, 0.25);
-    border-radius: 12px;
-    background: rgba(0, 8, 18, 0.22);
-
+.empty-indicator {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-
-    overflow-y: auto;
-    overflow-x: hidden;
-    overflow-wrap: anywhere;
-
-    scrollbar-width: thin;
-    scrollbar-color: rgba(88, 221, 249, 0.4) transparent;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    font-size: 8px;
+    letter-spacing: 1.3px;
+    color: #00bfa5;
 }
 
-.live-transcript-panel .transcript-box::-webkit-scrollbar {
-    width: 5px;
+.empty-indicator span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #00efb0;
+    box-shadow: 0 0 8px #00efb0;
 }
 
-.live-transcript-panel .transcript-box::-webkit-scrollbar-thumb {
-    background: rgba(88, 221, 249, 0.4);
-    border-radius: 10px;
+/* Hide empty state when conversation starts */
+.transcript-empty.hidden {
+    display: none;
 }
-
-.live-transcript-panel .line {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-
-    width: 100%;
-    min-width: 0;
-    flex-shrink: 0;
-
-    font-size: 14px;
-    line-height: 1.5;
-
-    overflow-wrap: anywhere;
-}
-
-.live-transcript-panel .speaker {
-    flex-shrink: 0;
-    font-weight: 600;
-    color: #58ddf9;
-}
-
-.live-transcript-panel #userTranscript,
-.live-transcript-panel #jarvisTranscript {
-    flex: 1;
-    min-width: 0;
-
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-}
-
-.live-transcript-panel .line.jarvis {
-    color: #d6e8f5;
-}
-
 
 /* =========================================
    FRIDAY — RESPONSIVE VIDEO / STREAM PANEL
    ========================================= */
 
-/* Hidden until a live video stream exists */
-.stream-panel[hidden] {
-    display: none !important;
+.stream-panel[hidden]{
+  display:none !important;
 }
 
-.stream-panel {
-    width: 100%;
-    height: auto !important;
-    min-width: 0;
-    min-height: 0;
-    box-sizing: border-box;
-
-    display: flex;
-    flex-direction: column;
+.stream-panel{
+  width:100%;
+  height:auto !important;
+  min-width:0;
+  min-height:0;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
 }
 
-.stream-panel .panel-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-
-    font-size: 15px;
-    color: #edf5fa;
-    font-weight: 500;
+.stream-panel .panel-title{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-shrink:0;
+  font-size:15px;
+  color:#edf5fa;
+  font-weight:500;
 }
 
-.stream-panel .transcript-box {
-    width: 100%;
-    height: auto;
-    min-width: 0;
-    min-height: 0;
-    box-sizing: border-box;
-
-    margin-top: 12px;
-    padding: 10px;
-
-    border: 1px solid rgba(0, 143, 224, 0.25);
-    border-radius: 12px;
-    background: rgba(0, 8, 18, 0.22);
-
-    overflow: hidden;
+.stream-panel .transcript-box{
+  width:100%;
+  height:auto;
+  min-width:0;
+  min-height:0;
+  box-sizing:border-box;
+  margin-top:12px;
+  padding:10px;
+  border:1px solid rgba(0,143,224,.25);
+  border-radius:12px;
+  background:rgba(0,8,18,.22);
+  overflow:hidden;
 }
 
-.stream-panel .stream-video-wrapper {
-    position: relative;
-
-    width: 100%;
-    max-width: 100%;
-    aspect-ratio: 16 / 9;
-    max-height: 320px;
-
-    overflow: hidden;
-    border-radius: 12px;
-    background: #050a12;
+.stream-panel .stream-video-wrapper{
+  position:relative;
+  width:100%;
+  max-width:100%;
+  aspect-ratio:16 / 9;
+  max-height:320px;
+  overflow:hidden;
+  border-radius:12px;
+  background:#050a12;
 }
 
-.stream-panel #send_stream {
-    display: block;
-
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-
-    object-fit: contain;
-    border-radius: inherit;
-    background: #050a12;
+.stream-panel #send_stream{
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:100%;
+  object-fit:contain;
+  border-radius:inherit;
+  background:#050a12;
 }
-
 
 /* =========================================
    LAPTOP / DESKTOP
    ========================================= */
 
-@media (min-width: 881px) {
-    .live-transcript-panel {
-        height: 180px !important;
-    }
+@media(min-width:881px){
+  .live-transcript-panel{
+    height:180px !important;
+  }
 
-    .stream-panel .stream-video-wrapper {
-        max-height: 320px;
-    }
+  .stream-panel .stream-video-wrapper{
+    max-height:320px;
+  }
 }
-
 
 /* =========================================
    TABLETS / SMALL LAPTOPS
    ========================================= */
 
-@media (min-width: 481px) and (max-width: 880px) {
-    .live-transcript-panel {
-        height: 160px !important;
-    }
+@media(min-width:481px) and (max-width:880px){
+  .live-transcript-panel{
+    height:160px !important;
+  }
 
-    .live-transcript-panel .transcript-box {
-        padding: 10px;
-    }
+  .live-transcript-panel .transcript-box{
+    padding:10px;
+  }
 
-    .stream-panel .stream-video-wrapper {
-        max-height: 260px;
-    }
+  .stream-panel .stream-video-wrapper{
+    max-height:260px;
+  }
 }
-
 
 /* =========================================
    MOBILE PHONES
    ========================================= */
 
-@media (max-width: 480px) {
-    .live-transcript-panel {
-        height: 160px !important;
-        padding: 12px;
-    }
+@media(max-width:480px){
+  .live-transcript-panel{
+    height:160px !important;
+    padding:12px;
+  }
 
-    .live-transcript-panel .panel-title,
-    .stream-panel .panel-title {
-        font-size: 14px;
-    }
+  .live-transcript-panel .panel-title,
+  .stream-panel .panel-title{
+    font-size:14px;
+  }
 
-    .live-transcript-panel .transcript-box {
-        margin-top: 10px;
-        padding: 10px;
-        gap: 8px;
-    }
+  .live-transcript-panel .transcript-box{
+    margin-top:10px;
+    padding:10px;
+    gap:8px;
+  }
 
-    .live-transcript-panel .line {
-        gap: 6px;
-        font-size: 13px;
-        line-height: 1.5;
-    }
+  .live-transcript-panel .line{
+    gap:6px;
+    font-size:13px;
+    line-height:1.5;
+  }
 
-    .stream-panel .transcript-box {
-        margin-top: 10px;
-        padding: 8px;
-    }
+  .stream-panel .transcript-box{
+    margin-top:10px;
+    padding:8px;
+  }
 
-    .stream-panel .stream-video-wrapper {
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        max-height: 240px;
-    }
+  .stream-panel .stream-video-wrapper{
+    width:100%;
+    aspect-ratio:16 / 9;
+    max-height:240px;
+  }
 }
 
-
-.line{
-  font-size:12px;
-  color:#00cfff;
-  line-height:1.7;
-}
-
-.line + .line{margin-top:17px}
-.line span{color:#00d9ff}
-.line.jarvis{color:#00a9ff}
-
+/* ---------- THINKING PANEL ---------- */
 .thinking{
   height:173px;
 }
@@ -841,8 +885,8 @@ body{
 }
 
 /* ---------- MOBILE COMPATIBILITY & SIDE DRAWERS ---------- */
-.mobile-btn, .drawer-backdrop {
-  display: none;
+.mobile-btn, .drawer-backdrop{
+  display:none;
 }
 
 @media(max-width:1100px){
@@ -862,149 +906,145 @@ body{
 
 /* Mobile & Tablet Styles */
 @media(max-width:880px){
-  /* Mobile Toggle Buttons */
-  .mobile-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: absolute;
-    top: 18px;
-    z-index: 30;
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: rgba(3, 20, 34, 0.85);
-    border: 1px solid rgba(0, 207, 255, 0.4);
-    color: var(--cyan);
-    font-size: 20px;
-    cursor: pointer;
-    box-shadow: 0 0 12px rgba(0, 207, 255, 0.2);
-    user-select: none;
+  .mobile-btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:absolute;
+    top:18px;
+    z-index:30;
+    width:42px;
+    height:42px;
+    border-radius:12px;
+    background:rgba(3,20,34,.85);
+    border:1px solid rgba(0,207,255,.4);
+    color:var(--cyan);
+    font-size:20px;
+    cursor:pointer;
+    box-shadow:0 0 12px rgba(0,207,255,.2);
+    user-select:none;
   }
 
-  .mobile-btn-left { left: 16px; }
-  .mobile-btn-right { right: 16px; }
+  .mobile-btn-left{left:16px}
+  .mobile-btn-right{right:16px}
 
-  /* Mobile Backdrop */
-.drawer-backdrop {
-  display: block;
-  position: fixed;
-  inset: 0;
-  background: transparent; /* Completely clear backdrop */
-  z-index: 40;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-  /* Left Panel Drawer Transformation */
-  .left-panel {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 285px;
-    z-index: 50;
-    border-radius: 0 20px 20px 0;
-    transform: translateX(-100%);
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    background: rgba(2, 13, 25, 0.96);
-    backdrop-filter: blur(16px);
-    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.8);
-    padding-top: 65px;
-    border-right: 1px solid rgba(0, 207, 255, 0.4);
+  .drawer-backdrop{
+    display:block;
+    position:fixed;
+    inset:0;
+    background:transparent;
+    z-index:40;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .3s ease;
   }
 
-  /* Right Column Drawer Transformation */
-  .right-column {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    right: 0;
-    width: 310px;
-    z-index: 50;
-    transform: translateX(100%);
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    background: rgba(2, 13, 25, 0.96);
-    backdrop-filter: blur(16px);
-    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.8);
-    padding: 65px 15px 20px 15px;
-    overflow-y: auto;
-    border-left: 1px solid rgba(0, 207, 255, 0.4);
+  .left-panel{
+    position:fixed;
+    top:0;
+    bottom:0;
+    left:0;
+    width:285px;
+    z-index:50;
+    border-radius:0 20px 20px 0;
+    transform:translateX(-100%);
+    transition:transform .35s cubic-bezier(.16,1,.3,1);
+    background:rgba(2,13,25,.96);
+    backdrop-filter:blur(16px);
+    box-shadow:10px 0 30px rgba(0,0,0,.8);
+    padding-top:65px;
+    border-right:1px solid rgba(0,207,255,.4);
   }
 
-  /* Slide Drawers In When Toggled */
-  #toggle-left:checked ~ .hud .left-panel {
-    transform: translateX(0);
-  }
-  #toggle-left:checked ~ .backdrop-left {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  #toggle-right:checked ~ .hud .right-column {
-    transform: translateX(0);
-  }
-  #toggle-right:checked ~ .backdrop-right {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  /* Topbar Adjustments */
-  .topbar { height: 90px; }
-  .clock-wrap { display: none; }
-  .window-controls { display: none; }
-  .header-wave { display: none; }
-  .header-ready { display: none; }
-
-  .brand { top: 18px; }
-  .brand h1 { font-size: 26px; letter-spacing: 6px; padding-left: 6px; }
-  .brand p { font-size: 11px; margin-top: 4px; }
-
-  /* Center Stage Mobile Adjustments */
-  .center-stage {
-    left: 0;
-    right: 0;
-    top: 90px;
-    bottom: 0;
+  .right-column{
+    position:fixed;
+    top:0;
+    bottom:0;
+    right:0;
+    width:310px;
+    z-index:50;
+    transform:translateX(100%);
+    transition:transform .35s cubic-bezier(.16,1,.3,1);
+    background:rgba(2,13,25,.96);
+    backdrop-filter:blur(16px);
+    box-shadow:-10px 0 30px rgba(0,0,0,.8);
+    padding:65px 15px 20px 15px;
+    overflow-y:auto;
+    border-left:1px solid rgba(0,207,255,.4);
   }
 
-  .core-ring {
-    width: 220px;
-    height: 220px;
-    top: 15px;
+  #toggle-left:checked ~ .hud .left-panel{
+    transform:translateX(0);
   }
 
-  .voice-area {
-    width: 90%;
-    max-width: 360px;
-    top: auto;
-    bottom: 35px;
+  #toggle-left:checked ~ .backdrop-left{
+    opacity:1;
+    pointer-events:auto;
   }
 
-  .voice-pill {
-    width: 100%;
-    height: 80px;
-    padding: 0 12px;
-    gap: 12px;
-    border-radius: 40px;
+  #toggle-right:checked ~ .hud .right-column{
+    transform:translateX(0);
   }
 
-  .voice-copy {
-    width: auto;
-    flex: 1;
+  #toggle-right:checked ~ .backdrop-right{
+    opacity:1;
+    pointer-events:auto;
   }
 
-  .voice-title { font-size: 18px; }
-  .voice-subtitle { font-size: 11px; }
+  .topbar{height:90px}
+  .clock-wrap{display:none}
+  .window-controls{display:none}
+  .header-wave{display:none}
+  .header-ready{display:none}
 
-  .mic-button {
-    width: 62px;
-    height: 62px;
-    font-size: 20px;
+  .brand{top:18px}
+  .brand h1{font-size:26px;letter-spacing:6px;padding-left:6px}
+  .brand p{font-size:11px;margin-top:4px}
+
+  .center-stage{
+    left:0;
+    right:0;
+    top:90px;
+    bottom:0;
   }
 
-  .voice-help { margin-top: 10px; font-size: 11px; }
-  .quote { display: none; }
+  .core-ring{
+    width:220px;
+    height:220px;
+    top:15px;
+  }
+
+  .voice-area{
+    width:90%;
+    max-width:360px;
+    top:auto;
+    bottom:35px;
+  }
+
+  .voice-pill{
+    width:100%;
+    height:80px;
+    padding:0 12px;
+    gap:12px;
+    border-radius:40px;
+  }
+
+  .voice-copy{
+    width:auto;
+    flex:1;
+  }
+
+  .voice-title{font-size:18px}
+  .voice-subtitle{font-size:11px}
+
+  .mic-button{
+    width:62px;
+    height:62px;
+    font-size:20px;
+  }
+
+  .voice-help{margin-top:10px;font-size:11px}
+  .quote{display:none}
 }
 </style>
 </head>
@@ -1107,26 +1147,77 @@ body{
   <aside class="right-column">
 
 
+
 <section class="panel transcript live-transcript-panel">
+
   <div class="panel-title">
     <span class="dot"></span>
     <span>Live Transcript</span>
+    <span class="transcript-status">AWAITING INPUT</span>
   </div>
 
-  <div class="transcript-box">
-    <div class="line">
-      <span class="speaker">You:</span>
-      <span id="userTranscript">Say something...</span>
+  <div class="transcript-box" id="transcriptBox">
+
+    <!-- Empty State -->
+    <div class="transcript-empty" id="transcriptEmpty">
+
+      <div class="empty-wave">
+        <i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+
+      <div class="empty-heading">Friday is listening</div>
+
+      <div class="empty-subtitle">
+        Your conversation will appear here
+      </div>
+
+      <div class="empty-indicator">
+        <span></span>
+        VOICE CHANNEL READY
+      </div>
+
     </div>
 
-    <div class="line jarvis">
-      <span class="speaker">Jarvis:</span>
-      <span id="jarvisTranscript">I'm listening.</span>
-    </div>
   </div>
+
 </section>
 
+<section class="panel transcript live-transcript-panel">
 
+  <div class="panel-title">
+    <span class="dot"></span>
+    <span>Session History</span>
+    <span class="transcript-status">LOADING SESSIONS</span>
+  </div>
+
+  <div class="transcript-box" id="titleBox">
+
+    <div class="transcript-empty" id="transcriptEmpty">
+
+      <div class="empty-wave">
+        <i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+
+      <div class="empty-heading">Loading conversations</div>
+
+      <div class="empty-subtitle">
+        Fetching your session history...
+      </div>
+
+      <div class="empty-indicator">
+        <span></span>
+        CONNECTING TO FRIDAY
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
 <section class="panel transcript stream-panel" hidden>
   <div class="panel-title">
     <span class="dot"></span>
@@ -1193,9 +1284,9 @@ body{
           <span class="mic-glyph">♟</span>
         </button>
       </div>
-      <button onclick="testNotification()">
+      <!-- <button onclick="testNotification()">
     Test Friday Notification
-</button>
+</button> -->
 
       <div class="voice-help">Press <kbd>Space</kbd> to talk</div>
     </div>
@@ -1218,22 +1309,77 @@ let ws = null;
 
 let transcriptStep = 0;
 
-function handleTranscript(text) {
-
-    if (transcriptStep === 0) {
-
-        // User's speech
-        document.getElementById("userTranscript").textContent = text;
-
-        transcriptStep = 1;
-
-    } else {
-
-        // Jarvis response
-        document.getElementById("jarvisTranscript").textContent = text;
-
-        transcriptStep = 0;
+function get_sessions(titles){
+    // console.log("titles:",titles);
+    let transcriptBox=document.getElementById("titleBox")
+        if (!transcriptBox) {
+        console.error("titleBox element not found");
+        return;
     }
+    transcriptBox.style.display = "flex";
+    transcriptBox.style.flexDirection = "column";
+    transcriptBox.style.justifyContent = "flex-start";
+    transcriptBox.innerHTML = "";
+   titles.forEach((sessionTitle, index) => {
+        const line = document.createElement("div");
+        line.classList.add("line");
+
+        const title = document.createElement("span");
+        title.classList.add("title");
+
+        title.textContent = sessionTitle;
+
+        line.appendChild(title);
+        transcriptBox.appendChild(line);
+    });
+
+    transcriptBox.scrollTop = 0;
+}
+
+function updateSessionList(newtitle) {
+    const titleBox = document.getElementById("titleBox");
+
+    const line = document.createElement("div");
+    line.classList.add("line");
+
+    const title = document.createElement("span");
+    title.classList.add("title");
+    title.textContent = newtitle;
+
+    line.appendChild(title);
+    titleBox.prepend(line);
+}
+
+function handleTranscript(text,speaker) {
+    
+  let transcriptBox=document.getElementById("transcriptBox")
+  const emptyState = document.getElementById("transcriptEmpty");
+
+if (emptyState) {
+    emptyState.classList.add("hidden");
+}
+    const line=document.createElement('div')
+
+    line.classList.add("line");
+    if(speaker==='jarvis'){
+      line.classList.add("jarvis")
+    }
+
+    const speakerLabel=document.createElement("span");
+    speakerLabel.classList.add("speaker");
+
+    speakerLabel.textContent= speaker==="user"?"You:":"Jarvis:"
+    
+    const message=document.createElement("span")
+    message.classList.add("message");
+
+    message.textContent=text;
+
+    line.appendChild(speakerLabel);
+    line.appendChild(message)
+
+    transcriptBox.appendChild(line)
+    transcriptBox.scrollTop=transcriptBox.scrollHeight
 }
 
 let cameraStream=null
@@ -1629,7 +1775,20 @@ async function startFriday(){
         } catch (error) {
 
             // Normal transcript text
-            handleTranscript(event.data);
+            console.log("Normal text received:", event.data);
+            return;
+        }
+        if(message.type==="title_list"){
+          get_sessions(message.titles);
+          return;
+        }
+        if(message.type==="session_title_updated"){
+          updateSessionList(message.session.title);
+          return;
+        }
+        if (message.type === "transcript") {
+
+            handleTranscript(message.text, message.speaker);
             return;
         }
 
