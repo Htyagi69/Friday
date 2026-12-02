@@ -322,7 +322,7 @@ prompt=f"""
 
 while True:
    response=client.models.generate_content_stream( 
-       model="gemini-2.5-flash",
+       model="gemini-3.5-flash-lite",
        contents=prompt,
           config={
            "system_instruction": "Analyze the structure, tech stack, and quality using strictly the provided source files."
