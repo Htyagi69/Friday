@@ -56,7 +56,7 @@ class ConversationManager:
             if not session:
                  return await self.create_session()
             self.active_session_id=str(session.id)
-
+            self.title_generated=True
             self.pending_context=await self.load_context(self.active_session_id)
 
             return self.active_session_id
@@ -270,3 +270,6 @@ class ConversationManager:
                 "success":True,
                 "message":"Screen Share stopped"
                }
+
+
+       

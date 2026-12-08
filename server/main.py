@@ -8,6 +8,7 @@ from liveStream import router as live_stream_router
 from notification.webPush import send_notification
 from conversation.conversation import db
 from tools.backgroundWorker import (load_reminders_fromdb,reminder_worker)
+from local_ws_agent import router as agent_router
 
 load_dotenv()
 
@@ -35,7 +36,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
- 
+
+app.include_router(agent_router)
+
 @app.get("/")
 def read():
     return "Hello from uv ok" 

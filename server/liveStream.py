@@ -51,8 +51,11 @@ async def cancel_tasks(*tasks: asyncio.Task) -> None:
 async def live_stream(websocket: WebSocket):
     await websocket.accept()
 
+    print(
+    "EVENT LOOP:",
+    type(asyncio.get_running_loop()).__name__
+)
     manager = ConversationManager()
-
     await manager.resume_latest_session()
 
     session_context=manager.pending_context or ""
@@ -209,7 +212,7 @@ async def live_stream(websocket: WebSocket):
 
     except Exception as error:
         print(
-            f"❌ Friday connection error: "
+            f"Friday connection error: "
             f"{type(error).__name__}: {error}"
         )
 
@@ -227,7 +230,8 @@ async def live_stream(websocket: WebSocket):
                 ]
             )
         except Exception as cleanup_error:
-            print("⚠️ Cleanup warning:", cleanup_error)
+            print(" Cleanup warning:", cleanup_error)
 
         print(" Friday WebSocket connection closed")
+
 
