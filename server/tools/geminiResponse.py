@@ -3,6 +3,7 @@ import asyncio
 from google.genai import types
 from fastapi import FastAPI,File,UploadFile,WebSocket,WebSocketDisconnect
 from conversation.conversation import db
+from helper.agent_bridge import send_to_agent
 from tools.get_session import get_Sessions
 from tools.Twilio_setup import call, send_sms
 from tools.email_reader import get_unread_emails
@@ -28,6 +29,159 @@ nativeSpeakers={
     "Calathea"  :     "Australia (Aussie)Bright, relaxed, and conversational"
 }
 
+browser_open_tool = types.FunctionDeclaration(
+    name="open_browser",
+    description="open a brand new browser",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "url": types.Schema(
+                type=types.Type.STRING,
+                description="a url to open in browser"
+            )
+        },
+        required=["url"]
+    )
+)
+
+browser_action_tool = types.FunctionDeclaration(
+    name="browser_action",
+    description="major capability that provide to perform action over the browser page",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+          "element_id": types.Schema(
+              type=types.Type.STRING,
+              description=(
+                  "Temporary ID of the target element returned by "
+                  "inspect_browser_page. For page-level scrolling, use an empty string."
+              )
+          ),
+      
+          "action": types.Schema(
+              type=types.Type.STRING,
+              enum=[
+                  "click",
+                  "fill",
+                  "press",
+                  "scroll",
+                  "hover",
+                  "select",
+                  "check",
+                  "uncheck",
+                  "focus"
+              ],
+              description="Browser action to perform on the target element."
+          ),
+      
+          "value": types.Schema(
+              type=types.Type.STRING,
+              description=(
+                  "Action-specific input. For fill, provide text. "
+                  "For press, provide a key such as Enter or Escape. "
+                  "For select, provide the option value. "
+                  "For scroll, provide JSON text containing direction "
+                  "and amount, for example "
+                  '{"direction":"right","amount":500}. '
+                  "Leave empty for click, hover, check, uncheck and focus."
+              )
+          )
+       },
+            required=["element_id", "action"]
+    )
+)
+
+inspect_browser_page_tool = types.FunctionDeclaration(
+    name="inspect_browser_page",
+    description="read the content what is being displayed over the playwright chromium page and name the components with their various properties",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={},
+    )
+)
+check_media_tool = types.FunctionDeclaration(
+    name="check_media",
+    description="check the medial play errors",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={},
+    )
+)
+
+
+take_screenshot_browser_tool = types.FunctionDeclaration(
+    name="take_screenshot_of_page",
+    description="provide the current screen shown up to user",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={},
+    )
+)
+
+browser_close_tool = types.FunctionDeclaration(
+    name="close_browser",
+    description="close new browser",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={},
+    )
+)
+browser_open_new_tab_tool = types.FunctionDeclaration(
+    name="open_new_tab_in_browser",
+    description="open a fresh new tab",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={"url": types.Schema(
+                                type=types.Type.STRING,
+                                description="a url to open or navigate to in browser"
+                    )
+                },
+    )
+)
+browser_close_tab_tool = types.FunctionDeclaration(
+    name="close_tab_in_browser",
+    description="close a targeted tab in browser",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={"index": types.Schema(
+                        type=types.Type.INTEGER,
+                        description="it is the number of the active tab list.Zero-based tab index"
+                    )
+                },
+                required=["index"]
+    )
+)
+browser_switch_tab_tool = types.FunctionDeclaration(
+    name="switch_tab_in_browser",
+    description="switch tabs in browser",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={"index": types.Schema(
+                        type=types.Type.INTEGER,
+                        description="it is the number of the active tab list.Zero-based tab index"
+                    )
+                },
+                required=["index"]
+    )
+)
+browser_get_tabs_info_tool = types.FunctionDeclaration(
+    name="browser_tabs_info",
+    description="provide the info of tabs being opened in browser",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={},
+    )
+)
+browser_current_active_tab_tool = types.FunctionDeclaration(
+    name="browser_current_active_tab",
+    description="provide the info of current tab shown in browser in browser",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={},
+    )
+)
+
+
 new_session_tool = types.FunctionDeclaration(
     name="new_session",
     description="create a brand new conversation",
@@ -46,7 +200,12 @@ switch_session_tool = types.FunctionDeclaration(
     description="Switch to a previous conversation by its exact title.",
     parameters=types.Schema(
         type=types.Type.OBJECT,
-        properties={},
+        properties={
+               "title": types.Schema(
+                type=types.Type.STRING,
+                description="The title from previous conversation." 
+               )
+        },
     )
 )
 get_camera_access_tool = types.FunctionDeclaration(
@@ -426,6 +585,176 @@ async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessag
                     )
 
                     print(" Tool response sent successfully")
+               elif function_call.name=="open_browser":
+                   url=function_call.args.get("url")
+                   result=await send_to_agent(
+                       "open",
+                       {
+                           "url":url
+                       }
+                   )
+                #    print(result)
+
+                   await session.send_tool_response(
+                        function_responses=[
+                            types.FunctionResponse(
+                                name="open_browser",
+                                id=function_call.id,
+                                response=result 
+                            )
+                        ]
+                      )
+               elif function_call.name=="close_browser":
+                   result=await send_to_agent("close")
+                #    print(result)
+
+                   await session.send_tool_response(
+                        function_responses=[
+                            types.FunctionResponse(
+                                name="close_browser",
+                                id=function_call.id,
+                                response=result 
+                            )
+                        ]
+                      )
+               elif function_call.name == "inspect_browser_page":
+                   result = await send_to_agent("inspect")
+                   print("PAGE INSPECTION:")
+                   print(result)
+                   await session.send_tool_response(
+                       function_responses=types.FunctionResponse(
+                           id=function_call.id,
+                           name=function_call.name,
+                           response=result
+                       )
+                   )
+            #    elif function_call.name == "check_media":
+            #        result = await browse.check_media()
+            #        print("check_media_result",result)
+            #        await session.send_tool_response(
+            #            function_responses=[
+            #                types.FunctionResponse(
+            #                    name="check_media",
+            #                    id=function_call.id,
+            #                    response=result
+            #                )
+            #            ]
+            #        )
+
+               elif function_call.name=="browser_action":
+                   element_id=function_call.args.get("element_id")
+                   action=function_call.args.get("action")
+                   value=function_call.args.get("value")
+                   result=await send_to_agent(
+                       "browser_action",
+                       {
+                       "element_id":element_id,
+                       "action":action,
+                       "value":value
+                       })
+                           
+                   print(result)
+
+                   await session.send_tool_response(
+                        function_responses=[
+                            types.FunctionResponse(
+                                name="browser_action",
+                                id=function_call.id,
+                                response=result 
+                            )
+                        ]
+                      )
+
+               elif function_call.name == "take_screenshot_of_page":               
+                   result = await send_to_agent("check_visually")
+               
+                   await session.send_tool_response(
+                       function_responses=[
+                           types.FunctionResponse(
+                               name="take_screenshot_of_page",
+                               id=function_call.id,
+                               response=result
+                           )
+                       ]
+                   )
+
+               elif function_call.name == "open_new_tab_in_browser":               
+                   result = await send_to_agent("open_new_tab")
+               
+                   await session.send_tool_response(
+                       function_responses=[
+                           types.FunctionResponse(
+                               name="open_new_tab_in_browser",
+                               id=function_call.id,
+                               response=result
+                           )
+                       ]
+                   )
+
+               elif function_call.name == "close_tab_in_browser": 
+                   index=function_call.args.get("index")              
+                   result = await send_to_agent(
+                       "close_tab",
+                       {   
+                       "index":index
+                       }
+                       )
+               
+                   await session.send_tool_response(
+                       function_responses=[
+                           types.FunctionResponse(
+                               name="close_tab_in_browser",
+                               id=function_call.id,
+                               response=result
+                           )
+                       ]
+                   )
+
+               elif function_call.name == "switch_tab_in_browser": 
+                   index=function_call.args.get("index")              
+                   result = await send_to_agent(
+                       "switch_tab",
+                       {
+                           "index":index
+                       }
+                       )
+               
+                   await session.send_tool_response(
+                       function_responses=[
+                           types.FunctionResponse(
+                               name="switch_tab_in_browser",
+                               id=function_call.id,
+                               response=result
+                           )
+                       ]
+                   )
+
+               elif function_call.name == "browser_tabs_info":               
+                   result = await send_to_agent("tabs_info")
+               
+                   await session.send_tool_response(
+                       function_responses=[
+                           types.FunctionResponse(
+                               name="browser_tabs_info",
+                               id=function_call.id,
+                               response=result
+                           )
+                       ]
+                   )
+
+               elif function_call.name == "browser_current_active_tab":               
+                   result = await send_to_agent("current_tab")
+               
+                   await session.send_tool_response(
+                       function_responses=[
+                           types.FunctionResponse(
+                               name="browser_current_active_tab",
+                               id=function_call.id,
+                               response=result
+                           )
+                       ]
+                   )
+
            continue
 
         server_content=message.server_content
@@ -546,6 +875,52 @@ switching tool.
 Do not mention internal session IDs.
 
 Do not expose implementation details.
+
+Browser commands are executed by a connected local browser agent.
+If the agent is offline or the command times out, report that
+the browser is unavailable. Never claim the action succeeded
+unless the returned result confirms success.
+
+---------BROWSER AUTOMATION RULES:--------
+
+1. When opening a website, wait for the page to load.
+2. Always call read_browser_content after navigation.
+3. Before clicking anything, inspect the elements returned by read_browser_content.
+4. Never guess CSS selectors.
+5. Use only selectors grounded in the actual page information.
+6. After searching, call read_browser_content again.
+7. Identify the correct song from the search results before clicking.
+8. After clicking, inspect the page again to verify the action.
+9. Never claim an action succeeded unless the browser confirms it.
+
+When interacting with inspected elements:
+- Use the element IDs returned by inspect_browser_page.
+- Never convert element IDs into CSS selectors.
+- Use browser_action with the element_id and requested action.
+- After an action, inspect the page again to verify the result.
+
+
+SCROLL RULES:
+- Use scroll when more content needs to be viewed.
+- Choose up, down, left, or right based on the page layout.
+- Use element_id when scrolling a specific scrollable container.
+- Use null element_id to scroll the main page.
+- Default amount is 500 pixels.
+
+
+Difference between open_browser vs open_new_tab
+
+browser_open_tool
+     Open a website in the browser.
+     If the browser is closed, start it.
+     If the browser is already open, open the website in a new tab.
+     Use this for normal website-opening requests.
+
+browser_open_new_tab_tool,
+     Create a new tab in the existing browser.
+     If a URL is provided, navigate to it.
+     If no URL is provided, open Google.com.
+     Use this when the user explicitly requests a new tab.
 """
                    )
                ]
@@ -563,12 +938,32 @@ Do not expose implementation details.
           tools=[
             types.Tool(
                 function_declarations=[
-                    new_session_tool,switch_session_tool,set_reminder_tool,email_summarizer_tool,get_camera_access_tool,stop_camera_access_tool,get_screen_access_tool,stop_screen_share_tool,make_a_call_tool,send_a_sms_tool
+                    new_session_tool,
+                    switch_session_tool,
+                    set_reminder_tool,
+                    email_summarizer_tool,
+                    get_camera_access_tool,
+                    stop_camera_access_tool,
+                    get_screen_access_tool,
+                    stop_screen_share_tool,
+                    make_a_call_tool,
+                    send_a_sms_tool,
+                    browser_open_tool,
+                    browser_close_tool,
+                    inspect_browser_page_tool,
+                    browser_action_tool,
+                    # check_media_tool,
+                    take_screenshot_browser_tool,
+                    browser_open_new_tab_tool,
+                    browser_close_tab_tool,
+                    browser_switch_tab_tool,
+                    browser_get_tabs_info_tool,
+                    browser_current_active_tab_tool
                 ]
             )
         ],
            input_audio_transcription=types.AudioTranscriptionConfig(),
            output_audio_transcription=types.AudioTranscriptionConfig()
-   
        )
    return config
+

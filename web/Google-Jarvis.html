@@ -1732,7 +1732,8 @@ async function startFriday(){
     headerReady.textContent="Connected";
   };
 
-  ws.onclose=()=>{
+  ws.onclose=()=>{    
+
     console.log("🔌 CONNECTION CLOSED");
 
     connectionStatus.textContent="Offline";
@@ -1768,7 +1769,7 @@ async function startFriday(){
     
         if (typeof event.data === "string") {
 
-        console.log("📝 Text received:", event.data);
+        // console.log("📝 Text received:", event.data);
         let message;
         try {
             message = JSON.parse(event.data);
