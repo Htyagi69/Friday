@@ -678,8 +678,12 @@ async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessag
                        ]
                    )
 
-               elif function_call.name == "open_new_tab_in_browser":               
-                   result = await send_to_agent("open_new_tab")
+               elif function_call.name == "open_new_tab_in_browser":
+                   url=function_call.args.get("url")                
+                   result = await send_to_agent("open_new_tab",
+                                                {
+                                                    "url":url,
+                                                })
                
                    await session.send_tool_response(
                        function_responses=[
