@@ -75,7 +75,8 @@ async def live_stream(websocket: WebSocket):
         titles=[s["title"] for s in session_history]
         await websocket.send_json({
             "type":"title_list",
-            "titles":titles
+            "titles":titles,
+            "curr_session_title":manager.curr_session_title
         })
 
         while not browser_disconnected:
@@ -101,7 +102,7 @@ async def live_stream(websocket: WebSocket):
                     print("Gemini Live connected")
 
                     response_task = asyncio.create_task(
-                        sendget_gemini_response(manager,session,websocket,temp_messages,session_history),
+                        sendget_gemini_response(manager,session,websocket,temp_messages,session_history,titles),
                         name="friday-gemini-response",
                     )
 

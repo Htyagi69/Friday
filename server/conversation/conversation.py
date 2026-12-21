@@ -18,6 +18,7 @@ class ConversationManager:
                  self.switch_event=asyncio.Event()
                  self.pending_context = ""
                  self.title_generated=False
+                 self.curr_session_title=None
                  self.camera_queue=asyncio.Queue(maxsize=1)
                  self.screen_queue=asyncio.Queue(maxsize=1)
                  self.camera_sender_task=None
@@ -37,8 +38,8 @@ class ConversationManager:
             self.title_generated=False
             self.pending_context=""
             self.session_handle=None
+            self.curr_session_title="New Conversation"
             new_id=await self.create_session()
-            self.switch_event.set()
             return new_id
             
        async def update_session_title(self,title):
@@ -48,6 +49,7 @@ class ConversationManager:
                  where={"id":self.active_session_id},
                  data={"title":title}
             )
+            self.curr_session_title=title
 
        async def resume_latest_session(self):
             session=await db.session.find_first(
@@ -57,6 +59,7 @@ class ConversationManager:
                  return await self.create_session()
             self.active_session_id=str(session.id)
             self.title_generated=True
+            self.curr_session_title=session.title
             self.pending_context=await self.load_context(self.active_session_id)
 
             return self.active_session_id
@@ -130,10 +133,12 @@ class ConversationManager:
                     "message":f"session {title} not found"  
                     }
                self.active_session_id=str(session.id)
-               print(f"🔄 Switching to session: "f"{session.title} ({self.active_session_id})")
+               self.curr_session_title=session.title
+               self.session_handle=None
+               self.title_generated = session.title != "New Conversation"
                self.pending_context = await self.load_context(self.active_session_id)
-               self.switch_event.set()
 
+               print(f"🔄 Switching to session: "f"{session.title} ({self.active_session_id})")
                return {
                     "success":True,
                     "message":f"Switched to {session.title}"
@@ -154,14 +159,13 @@ class ConversationManager:
               if not messages:
                   return ""
       
-              conversation = []
-      
-              for message in messages:
-                  conversation.append(
-                      f"{message.role}: {message.content}"
-                  )
-      
-              return "\n".join(conversation)
+              return [
+                   {
+                        "speaker":message.role,
+                        "text":message.content
+                   }
+                   for message in messages
+              ]
    
        async def save_message(self,role,content):
             if not self.active_session_id:

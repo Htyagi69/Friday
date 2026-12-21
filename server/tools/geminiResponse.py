@@ -336,7 +336,7 @@ initial_limit=4
 
 __all__=["sendget_gemini_response","create_config"]
 
-async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessages:list,session_history):
+async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessages:list,session_history,titles):
     """
     Continuously receive messages from Gemini.
 
@@ -380,10 +380,6 @@ async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessag
                     session_history=await get_Sessions()
                     titles = [s["title"] for s in session_history]
 
-                    await websocket.send_json({
-                        "type": "title_list",
-                        "titles": titles
-                    })
                     await session.send_tool_response(
                         function_responses=[
                             types.FunctionResponse(
@@ -393,10 +389,24 @@ async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessag
                             )
                         ]
                     )
+                    await websocket.send_json({
+                        "type": "title_list",
+                        "titles": titles,
+                        "curr_session_title":manager.curr_session_title
+                    })
+                    manager.switch_event.set()
+
                elif function_call.name == "switch_session":
                     title = function_call.args.get("title")
                     # print(" Requested session:", title)
                     result = await manager.switch_session(title)
+                    if result.get("success"):
+                        tempMessages.clear()
+                        session_history = await get_Sessions()
+                        titles = [s["title"] for s in session_history]
+                    else:
+                        titles = [s["title"] for s in session_history]
+
                     # print(" Switch result:", result)
                     await session.send_tool_response(
                         function_responses=[
@@ -407,6 +417,21 @@ async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessag
                             )
                         ]
                     )
+                    await websocket.send_json({
+                         "type":"title_list",
+                         "titles":titles,
+                         "curr_session_title":manager.curr_session_title
+                    })
+                    
+                    prev_messages=await manager.load_context(manager.active_session_id)
+                    await websocket.send_json({
+                        "type":"prev_feed",
+                        "messages":prev_messages
+                    })
+
+                    if result.get("success"):
+                       manager.switch_event.set()
+
                elif function_call.name == "set_reminder":
                     title = function_call.args.get("title")
                     message = function_call.args.get("message")
@@ -803,17 +828,29 @@ async def sendget_gemini_response(manager,session,websocket:WebSocket,tempMessag
                       "jarvis":jarvis_transcript,
                   })
             
-                if len(tempMessages)==initial_limit:
-                    title = await get_session_title(manager, tempMessages)
-                    manager.title_generated=True
-
-                    await websocket.send_json({
-                         "type": "session_title_updated",
-                         "session":{
-                         "id": manager.active_session_id,
-                         "title":title
-                         }})
-
+                if len(tempMessages) >= initial_limit:
+                     manager.title_generated = True
+             
+                     try:
+                         title = await get_session_title(
+                             manager,
+                             tempMessages
+                         )
+             
+                         await websocket.send_json({
+                             "type": "session_title_updated",
+                             "session": {
+                                 "id": manager.active_session_id,
+                                 "title": title,
+                                 "curr_session_title": manager.curr_session_title
+                             }
+                         })
+             
+                     except Exception as e:
+                         manager.title_generated = False
+                         print(f"Session title generation failed: {e}")
+                         raise
+             
                 await websocket.send_json({
                         "type": "transcript",
                         "speaker": "user",
