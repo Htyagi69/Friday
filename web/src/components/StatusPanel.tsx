@@ -14,19 +14,19 @@ export default function StatusPanel({
         <span>Status</span>
       </div>
 
-      <div className="status-row">
-        <span>Microphone</span>
-        <span className="status-value">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+        <span className="text-xs text-[#829aaa]">Microphone</span>
+        <span className="text-right text-xs font-semibold text-[#e5f5ff]">
           {listening ? "Active" : "Ready"}
         </span>
 
-        <span>Connection</span>
-        <span className="status-value cyan">
+        <span className="text-xs text-[#829aaa]">Connection</span>
+        <span className="text-right text-xs font-semibold text-cyan-400">
           {connected ? "Connected" : "Offline"}
         </span>
 
-        <span>Assistant</span>
-        <span className="status-value cyan">
+        <span className="text-xs text-[#829aaa]">Assistant</span>
+        <span className="text-right text-xs font-semibold text-cyan-400">
           {listening ? "Listening" : "Ready"}
         </span>
       </div>

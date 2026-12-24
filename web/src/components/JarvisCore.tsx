@@ -88,7 +88,6 @@ export default function JarvisCore({
 
       const dynamicRadius = baseRadius + intensity * 45;
 
-      // Ambient glow
       const glowGrad = ctx.createRadialGradient(
         centerX,
         centerY,
@@ -129,7 +128,6 @@ export default function JarvisCore({
 
       ctx.restore();
 
-      // Inner rotating arcs
       ctx.save();
       ctx.translate(centerX, centerY);
       ctx.rotate(-rotationAngle * 1.5);
@@ -153,7 +151,6 @@ export default function JarvisCore({
 
       ctx.restore();
 
-      // Audio-reactive mesh
       const numPoints = 64;
       const time = performance.now() * 0.005;
 
@@ -183,7 +180,6 @@ export default function JarvisCore({
       ctx.closePath();
       ctx.stroke();
 
-      // Bright center
       const coreGrad = ctx.createRadialGradient(
         centerX,
         centerY,
@@ -211,7 +207,6 @@ export default function JarvisCore({
       );
       ctx.fill();
 
-      // Orbiting particles
       particles.forEach((p) => {
         p.angle += p.speed + intensity * 0.02;
 
@@ -240,15 +235,16 @@ export default function JarvisCore({
     };
   }, []);
 
-  return (
-    <>
-      <canvas
-        ref={canvasRef}
-        id="jarvisCanvas"
-        aria-label="Friday animated AI core"
-      />
+return (
+  <>
+<canvas
+  ref={canvasRef}
+  id="jarvisCanvas"
+  aria-label="Friday animated AI core"
+  className="pointer-events-none absolute inset-0 h-full w-full"
+/>
 
-      <div className="core-ring" />
-    </>
-  );
+    <div className="pointer-events-none absolute left-1/2 top-41.5 h-67.5 w-67.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-400/20 shadow-[0_0_35px_rgba(0,207,255,0.12),inset_0_0_35px_rgba(0,207,255,0.08)]" />
+  </>
+);
 }
